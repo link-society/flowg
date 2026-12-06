@@ -25,7 +25,7 @@
     "ag-grid-react": "^36.3.0",
     "dagre": "^0.8.5",
     "dayjs": "^1.11.23",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "event-source-plus": "^0.1.15",
     "i18next": "^27.1.1",
     "i18next-http-backend": "^4.0.10",
