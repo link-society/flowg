@@ -1,8 +1,8 @@
-import { useColorMode } from '@/theme'
-
 import { useEffect, useState } from 'react'
 
 import Editor, { useMonaco } from '@monaco-editor/react'
+
+import { useColorMode } from '@/theme'
 
 import {
   vrlLanguageDefinition,
