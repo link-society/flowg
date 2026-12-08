@@ -1,5 +1,3 @@
-import { type ColorPreference, useColorMode } from '@/theme'
-
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -14,6 +12,8 @@ import Check from '@mui/icons-material/Check'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import LightModeIcon from '@mui/icons-material/LightMode'
 import SettingsBrightnessIcon from '@mui/icons-material/SettingsBrightness'
+
+import { type ColorPreference, useColorMode } from '@/theme'
 
 import { ColorSelectContainer } from './styles'
 

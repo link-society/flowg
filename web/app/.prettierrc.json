@@ -16,6 +16,7 @@
     "^@mui/icons-material/(.*)",
     "^@(xyflow|monaco-editor)/(.*)",
     "^ag-grid-(community|react)(/(.*))?$",
+    "^@/theme(/(.*))?",
     "^@/lib/api(/(.*))?",
     "^@/lib/context(/(.*))?",
     "^@/lib/hooks(/(.*))?",

@@ -1,5 +1,3 @@
-import { useColorMode } from '@/theme'
-
 import { ReactElement, ReactNode, useEffect, useState } from 'react'
 
 import CircularProgress from '@mui/material/CircularProgress'
@@ -8,6 +6,8 @@ import * as colors from '@mui/material/colors'
 
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+
+import { useColorMode } from '@/theme'
 
 import {
   NodeChip,

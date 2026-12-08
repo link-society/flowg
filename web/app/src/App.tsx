@@ -1,9 +1,9 @@
-import { ThemeRegistry } from '@/theme'
-
 import { Suspense } from 'react'
 import { RouterProvider } from 'react-router'
 
 import LinearProgress from '@mui/material/LinearProgress'
+
+import { ThemeRegistry } from '@/theme'
 
 import router from '@/router'
 

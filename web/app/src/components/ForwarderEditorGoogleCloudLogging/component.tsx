@@ -1,5 +1,3 @@
-import { useColorMode } from '@/theme'
-
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -9,6 +7,8 @@ import FormGroup from '@mui/material/FormGroup'
 import TextField from '@mui/material/TextField'
 
 import Editor, { useMonaco } from '@monaco-editor/react'
+
+import { useColorMode } from '@/theme'
 
 import { useInput } from '@/lib/hooks/input'
 

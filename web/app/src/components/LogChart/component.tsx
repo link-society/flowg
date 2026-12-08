@@ -1,9 +1,10 @@
-import { useColorMode } from '@/theme'
 import type { ApexOptions } from 'apexcharts'
 
 import { useMemo } from 'react'
 import ApexChart from 'react-apexcharts'
 import { useTranslation } from 'react-i18next'
+
+import { useColorMode } from '@/theme'
 
 import { aggregateLogs } from '@/lib/timeserie'
 
