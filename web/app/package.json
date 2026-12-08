@@ -37,7 +37,7 @@
     "uuid": "^14.0.3"
   },
   "devDependencies": {
-    "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+    "@trivago/prettier-plugin-sort-imports": "^6.1.0",
     "@types/dagre": "^0.7.54",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
