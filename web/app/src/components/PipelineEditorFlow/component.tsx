@@ -24,10 +24,10 @@ import {
   type OnNodesChange,
   ReactFlow,
   addEdge,
-  applyEdgeChanges,
-  applyNodeChanges,
   useReactFlow,
 } from '@xyflow/react'
+
+import { useColorMode } from '@/theme'
 
 import PipelineModel from '@/lib/models/PipelineModel'
 import { PipelineTrace } from '@/lib/models/PipelineTrace.ts'
@@ -75,6 +75,7 @@ export const PipelineEditorFlow: React.FC<PipelineEditorFlowProps> = ({
 }) => {
   const { t } = useTranslation()
   const { screenToFlowPosition, fitView } = useReactFlow()
+  const { mode: colorMode } = useColorMode()
 
   const nodeTypes = useMemo(
     () => ({
@@ -154,10 +155,10 @@ export const PipelineEditorFlow: React.FC<PipelineEditorFlowProps> = ({
   }, [nodes, edges])
 
   const onNodesChange: OnNodesChange = (changes) =>
-    setNodes((nds) => applyNodeChanges(changes, nds))
+    setNodes((nds) => changes.applyTo(nds))
 
   const onEdgesChange: OnEdgesChange = (changes) =>
-    setEdges((eds) => applyEdgeChanges(changes, eds))
+    setEdges((eds) => changes.applyTo(eds))
 
   const onConnect: OnConnect = (conn) => setEdges((eds) => addEdge(conn, eds))
 
@@ -238,6 +239,7 @@ export const PipelineEditorFlow: React.FC<PipelineEditorFlowProps> = ({
       <PipelineEditorHooksProvider value={{ setNodes }}>
         <FlowCanvasWrap>
           <ReactFlow
+            forceColorMode={colorMode}
             nodeTypes={nodeTypes}
             nodes={nodes}
             edges={edges}
