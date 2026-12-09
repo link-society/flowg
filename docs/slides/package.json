@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@iconify-json/logos": "^1.2.21",
-    "mermaid": "^12.4.0",
+    "mermaid": "^12.4.1",
     "reveal.js": "^6.0.2"
   }
 }
