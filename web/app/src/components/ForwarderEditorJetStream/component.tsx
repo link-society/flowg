@@ -68,6 +68,7 @@ const ForwarderEditorJetStream = ({
   const [token, setToken] = useInput(config.token, [])
   const [credentials, setCredentials] = useInput(config.credentials, [])
 
+  const [tls_enabled, setTlsEnabled] = useInput(config.tls_enabled, [])
   const [tls_ca, setTlsCA] = useInput(config.tls_ca, [])
   const [tls_certificate, setTlsCertificate] = useInput(
     config.tls_certificate,
@@ -105,6 +106,7 @@ const ForwarderEditorJetStream = ({
         password: password.value,
         token: token.value,
         credentials: credentials.value,
+        tls_enabled: tls_enabled.value,
         tls_ca: tls_ca.value,
         tls_certificate: tls_certificate.value,
         tls_private_key: tls_private_key.value,
@@ -127,6 +129,7 @@ const ForwarderEditorJetStream = ({
     password,
     token,
     credentials,
+    tls_enabled,
     tls_ca,
     tls_certificate,
     tls_private_key,
@@ -270,6 +273,19 @@ const ForwarderEditorJetStream = ({
         onChange={(e) => {
           setCredentials(e.target.value)
         }}
+      />
+
+      <FormControlLabel
+        control={
+          <Checkbox
+            id="input:editor.forwarders.jetstream.tls_enabled"
+            checked={tls_enabled.value}
+            onChange={(e) => {
+              setTlsEnabled(e.target.checked)
+            }}
+          />
+        }
+        label={t('components.forwarderEditorJetStream.tlsEnabledLabel')}
       />
 
       <TextField

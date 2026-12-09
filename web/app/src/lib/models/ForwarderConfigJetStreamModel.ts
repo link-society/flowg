@@ -12,6 +12,7 @@ type ForwarderConfigJetStreamModel = {
   password?: string
   token?: string
   credentials?: string
+  tls_enabled?: boolean
   tls_ca?: string
   tls_certificate?: string
   tls_private_key?: string
@@ -39,4 +40,5 @@ export const factory = (): ForwarderConfigJetStreamModel => ({
   expected_stream: '',
   publish_timeout: 0,
   auth_mode: JetStreamAuthValues[0],
+  tls_enabled: false,
 })

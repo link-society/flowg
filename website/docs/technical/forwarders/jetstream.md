@@ -28,6 +28,7 @@ erDiagram
 	str token "Token used when auth_mode is set to 'token'"
 	str credentials "Credentials used when auth_mode is set to 'credentials'"
 
+	bool tls_enabled
 	str tls_ca
 	str tls_certificate
 	str tls_private_key
@@ -50,12 +51,37 @@ erDiagram
 ```go
 opts := nats.Options{
 	Servers: rt.config.Servers,
-	Secure:  !rt.config.TlsInsecureSkipVerify,
-	TLSConfig: new(tls.Config{
+	Secure:  rt.config.TlsEnabled,
+	Token:   rt.config.Token,
+}
+
+if rt.config.TlsEnabled {
+	opts.TLSConfig: &tls.Config{
 		ServerName:         rt.config.TlsServerName,
 		InsecureSkipVerify: rt.config.TlsInsecureSkipVerify,
-	}),
-	Token:   rt.config.Token,
+	}
+
+	if len(rt.config.TlsCA) > 0 {
+		rootCAs := x509.NewCertPool()
+
+		if !rootCAs.AppendCertsFromPEM([]byte(rt.config.TlsCA)) {
+			return fmt.Errorf("couldn't parse CA certificate")
+		}
+
+		opts.TLSConfig.RootCAs = rootCAs
+	}
+
+	if len(rt.config.TlsCertificate) > 0 || len(rt.config.TlsPrivateKey) > 0 {
+		clientCert, err := tls.X509KeyPair(
+			[]byte(rt.config.TlsCertificate),
+			[]byte(rt.config.TlsPrivateKey),
+		)
+		if err != nil {
+			return fmt.Errorf("couldn't parse client certificate pairs: %w", err)
+		}
+
+		opts.TLSConfig.Certificates = []tls.Certificate{clientCert}
+	}
 }
 
 if rt.config.PublishTimeout > 0 {
@@ -71,23 +97,6 @@ case "token":
 case "credentials":
 	userJWT = jwt.ParseDecoratedJWT([]byte(rt.config.Credentials))
 	keyPair = nkeys.ParseDecoratedNKey([]byte(rt.config.Credentials))
-}
-
-if len(rt.config.TlsCertificate) > 0 {
-	clientCAs := x509.NewCertPool()
-    clientCAs.AppendCertsFromPEM([]byte(rt.config.TlsCertificate))
-
-	opts.TLSConfig.ClientAuth = tls.RequireAndVerifyClientCert
-	opts.TLSConfig.ClientCAs = clientCAs
-}
-
-if len(rt.config.TlsCA) > 0 {
-	clientCert, err := tls.X509KeyPair(
-		[]byte(rt.config.TlsCA),
-		[]byte(rt.config.TlsPrivateKey),
-	)
- 
-	opts.TLSConfig.Certificates = append(opts.TLSConfig.Certificates, clientCert)
 }
 
 rt.connection = opts.Connect()
