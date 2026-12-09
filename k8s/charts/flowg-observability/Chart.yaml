@@ -1,9 +1,9 @@
 ---
 apiVersion: v2
 name: flowg-observability
-version: "v0.64.2"
+version: "v0.64.3"
 type: application
-appVersion: "v0.64.2"
+appVersion: "v0.64.3"
 kubeVersion: ">=1.30.0-0"
 description: "Flowg is a low-code log processing platform."
 sources:
