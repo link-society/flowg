@@ -21,7 +21,7 @@ Content-Type: application/json
           "http://nats-test-server:4222"
       ],
       "subject": "logs",
-      "tls_insecure_skip_verify": true
+      "tls_enabled": false
     }
   }
 }

@@ -38,12 +38,37 @@ func (rt *jetstreamRuntime) Init(context.Context) error {
 
 	opts := nats.Options{
 		Servers: rt.config.Servers,
-		Secure:  !rt.config.TlsInsecureSkipVerify,
-		TLSConfig: new(tls.Config{
+		Secure:  rt.config.TlsEnabled,
+		Token:   rt.config.Token,
+	}
+
+	if rt.config.TlsEnabled {
+		opts.TLSConfig = &tls.Config{
 			ServerName:         rt.config.TlsServerName,
 			InsecureSkipVerify: rt.config.TlsInsecureSkipVerify,
-		}),
-		Token: rt.config.Token,
+		}
+
+		if len(rt.config.TlsCA) > 0 {
+			rootCAs := x509.NewCertPool()
+
+			if !rootCAs.AppendCertsFromPEM([]byte(rt.config.TlsCA)) {
+				return fmt.Errorf("couldn't parse CA certificate")
+			}
+
+			opts.TLSConfig.RootCAs = rootCAs
+		}
+
+		if len(rt.config.TlsCertificate) > 0 || len(rt.config.TlsPrivateKey) > 0 {
+			clientCert, err := tls.X509KeyPair(
+				[]byte(rt.config.TlsCertificate),
+				[]byte(rt.config.TlsPrivateKey),
+			)
+			if err != nil {
+				return fmt.Errorf("couldn't parse client certificate pairs: %w", err)
+			}
+
+			opts.TLSConfig.Certificates = []tls.Certificate{clientCert}
+		}
 	}
 
 	if rt.config.PublishTimeout > 0 {
@@ -77,27 +102,6 @@ func (rt *jetstreamRuntime) Init(context.Context) error {
 		}
 	default:
 		return fmt.Errorf("unknown auth_mode: %s", rt.config.AuthMode)
-	}
-
-	if len(rt.config.TlsCertificate) > 0 {
-		clientCAs := x509.NewCertPool()
-		if !clientCAs.AppendCertsFromPEM([]byte(rt.config.TlsCertificate)) {
-			return fmt.Errorf("couldn't parse client certificate")
-		}
-
-		opts.TLSConfig.ClientAuth = tls.RequireAndVerifyClientCert
-		opts.TLSConfig.ClientCAs = clientCAs
-	}
-
-	if len(rt.config.TlsCA) > 0 {
-		clientCert, err := tls.X509KeyPair(
-			[]byte(rt.config.TlsCA),
-			[]byte(rt.config.TlsPrivateKey),
-		)
-		if err != nil {
-			return fmt.Errorf("couldn't parse PEM CA certificate: %w", err)
-		}
-		opts.TLSConfig.Certificates = append(opts.TLSConfig.Certificates, clientCert)
 	}
 
 	rt.connection, err = opts.Connect()

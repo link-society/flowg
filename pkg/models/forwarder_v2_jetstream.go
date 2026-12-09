@@ -17,6 +17,7 @@ type ForwarderJetstreamV2 struct {
 	Token       string `json:"token"`
 	Credentials string `json:"credentials"`
 
+	TlsEnabled            bool   `json:"tls_enabled"`
 	TlsCA                 string `json:"tls_ca"`
 	TlsCertificate        string `json:"tls_certificate"`
 	TlsPrivateKey         string `json:"tls_private_key"`
