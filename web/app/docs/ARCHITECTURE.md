@@ -142,14 +142,15 @@ export const ComponentName: FC<ComponentNameProps> = () => (
 - Avoid inline `style={{}}` or `sx={{}}`
 
 ```tsx
+// ❌ wrong — direct import of colors
+import { colors } from '@/theme/tokens'
+
 // ✅ correct — color via theme.tokens.colors
 export const Header = styled('div')`
   background-color: ${({ theme }) => theme.tokens.colors.primary};
   color: ${({ theme }) => theme.tokens.colors.primaryContrast};
 `
 
-// ❌ wrong — direct import of colors
-import { colors } from '@/theme/tokens'
 export const Header = styled('div')`
   background-color: ${colors.primary};
 `
