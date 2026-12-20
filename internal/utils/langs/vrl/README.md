@@ -39,7 +39,7 @@ interface underneath.
 
 Install Rust's object tools once with `rustup component add llvm-tools`, then
 run `task build:backend:vrl`. After Cargo's release build,
-`scripts/prepare-rust-crate-for-cgo.sh <crate-directory>` copies the library to
+`scripts/build/prepare-rust-crate-for-cgo.sh <crate-directory>` copies the library to
 `rust-crate/target/native/libflowg_vrl.a`, removing
 embedded LLVM bitcode while preserving the optimized native code. Both the
 Task and Docker builds use this step because Go's cgo checks reject bitcode

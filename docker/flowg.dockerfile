@@ -43,7 +43,7 @@ ADD web/app /src/web/app
 FROM scratch AS sources-rust-vrl
 
 ADD internal/utils/langs/vrl/rust-crate /src/internal/utils/langs/vrl/rust-crate
-ADD scripts/prepare-rust-crate-for-cgo.sh /src/scripts/prepare-rust-crate-for-cgo.sh
+ADD scripts/build/prepare-rust-crate-for-cgo.sh /src/scripts/build/prepare-rust-crate-for-cgo.sh
 
 ##############################
 ## BUILD RUST DEPENDENCIES
@@ -64,7 +64,7 @@ RUN mkdir src \
     && cargo build
 
 COPY --from=sources-rust-vrl /src /workspace
-RUN cargo build --release && sh /workspace/scripts/prepare-rust-crate-for-cgo.sh .
+RUN cargo build --release && sh /workspace/scripts/build/prepare-rust-crate-for-cgo.sh .
 RUN cargo test
 
 ##############################

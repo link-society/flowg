@@ -7,7 +7,7 @@
 /web/app/dist/
 /docs/
 /scripts/*
-!/scripts/prepare-rust-crate-for-cgo.sh
+!/scripts/build/prepare-rust-crate-for-cgo.sh
 /LICENSE.txt
 /README.md
 /CONTRIBUTING.md
