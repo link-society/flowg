@@ -10,9 +10,31 @@ on:
       pr:
         required: false
         type: string
+      api:
+        type: boolean
+        default: true
+      cluster:
+        type: boolean
+        default: true
+      web:
+        type: boolean
+        default: true
+      k8s:
+        type: boolean
+        default: true
+      singlenode:
+        type: boolean
+        default: true
+      multinode:
+        type: boolean
+        default: true
+      observability:
+        type: boolean
+        default: true
 
 jobs:
   api:
+    if: inputs.api
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,6 +49,9 @@ jobs:
         uses: ./.github/actions/setup-testsuite
         with:
           ref: ${{ inputs.ref }}
+          pdm: 'true'
+          hurl: 'true'
+          image: 'true'
 
       - name: run@testsuite
         uses: ./.github/actions/run-hurl-testsuite
@@ -37,6 +62,7 @@ jobs:
           checkname: "API End-To-End Test Report"
 
   cluster:
+    if: inputs.cluster
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -51,6 +77,9 @@ jobs:
         uses: ./.github/actions/setup-testsuite
         with:
           ref: ${{ inputs.ref }}
+          pdm: 'true'
+          hurl: 'true'
+          image: 'true'
 
       - name: run@testsuite
         uses: ./.github/actions/run-hurl-testsuite
@@ -61,6 +90,7 @@ jobs:
           checkname: "Cluster End-To-End Test Report"
 
   web:
+    if: inputs.web
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -75,6 +105,9 @@ jobs:
         uses: ./.github/actions/setup-testsuite
         with:
           ref: ${{ inputs.ref }}
+          pdm: 'true'
+          hurl: 'false'
+          image: 'true'
 
       - name: run@testsuite
         uses: ./.github/actions/run-robotframework-testsuite
@@ -85,6 +118,7 @@ jobs:
           checkname: "Web End-To-End Test Report"
 
   k8s:
+    if: inputs.k8s && (inputs.singlenode || inputs.multinode || inputs.observability)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -99,9 +133,14 @@ jobs:
         uses: ./.github/actions/setup-testsuite
         with:
           ref: ${{ inputs.ref }}
+          pdm: 'false'
+          hurl: 'false'
+          image: 'true'
 
       - name: setup@k8s
         uses: ./.github/actions/setup-k8s
+        with:
+          foundationdb: ${{ inputs.multinode || inputs.observability }}
 
       - name: run@testsuite
         uses: ./.github/actions/run-k8s-testsuite
@@ -109,3 +148,6 @@ jobs:
           ref: ${{ inputs.ref }}
           pr: ${{ inputs.pr }}
           checkname: "Kubernetes End-To-End Test Report"
+          singlenode: ${{ inputs.singlenode }}
+          multinode: ${{ inputs.multinode }}
+          observability: ${{ inputs.observability }}
