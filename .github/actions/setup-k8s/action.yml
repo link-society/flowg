@@ -1,33 +1,59 @@
 ---
 name: Setup Kubernetes tooling
-description: Installs KinD, Helm, and Chart Testing tools and create a cluster
+description: Set up Helm, Python, Chart Testing, a kind cluster and the FoundationDB operator
+inputs:
+  helm:
+    description: Install Helm
+    required: false
+    default: 'true'
+  python:
+    description: Set up Python for Chart Testing
+    required: false
+    default: 'true'
+  ct:
+    description: Install Chart Testing using the selected or existing Python environment
+    required: false
+    default: 'true'
+  kind:
+    description: Create the flowg cluster with kind
+    required: false
+    default: 'true'
+  foundationdb:
+    description: Install the FoundationDB operator with Helm into the current Kubernetes cluster
+    required: false
+    default: 'true'
 runs:
   using: composite
   steps:
     - name: setup@helm
+      if: inputs.helm == 'true'
       uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
 
     - name: setup@python
+      if: inputs.python == 'true'
       uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with:
         python-version: "3.x"
         check-latest: true
 
     - name: setup@ct
+      if: inputs.ct == 'true'
       uses: helm/chart-testing-action@6ec842c01de15ebb84c8627d2744a0c2f2755c9f # v2.8.0
       with:
         yamale_version: "6.0.0"
 
     - name: setup@kind
+      if: inputs.kind == 'true'
       uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1.14.0
       with:
         version: v0.24.0
         cluster_name: flowg
 
     - name: setup@foundationdb
+      if: inputs.foundationdb == 'true'
       shell: bash
       run: |
-        # Clone foundationdb git repo
-        git clone https://github.com/FoundationDB/fdb-kubernetes-operator.git fdb
-        helm upgrade --install fdb fdb/charts/fdb-operator --namespace flowg-system --create-namespace
-        rm -rf fdb
+        fdb_dir="$(mktemp -d)"
+        trap 'rm -rf "$fdb_dir"' EXIT
+        git clone --depth 1 https://github.com/FoundationDB/fdb-kubernetes-operator.git "$fdb_dir"
+        helm upgrade --install fdb "$fdb_dir/charts/fdb-operator" --namespace flowg-system --create-namespace
