@@ -9,12 +9,7 @@ on:
     types:
       - completed
 
-permissions:
-  actions: read
-  checks: write
-  statuses: write
-  pull-requests: write
-  contents: read
+permissions: {}
 
 jobs:
   reports:
@@ -22,9 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: read
     outputs:
       suites: ${{ steps.list.outputs.suites }}
     steps:
+      - name: checkout@scm
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
       - name: list@reports
         id: list
         env:
@@ -36,6 +37,12 @@ jobs:
     needs: reports
     if: needs.reports.outputs.suites != '[]'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: write
+      statuses: write
+      pull-requests: write
+      contents: read
 
     strategy:
       fail-fast: false
