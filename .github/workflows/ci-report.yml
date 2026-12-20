@@ -17,17 +17,30 @@ permissions:
   contents: read
 
 jobs:
+  reports:
+    if: github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      suites: ${{ steps.list.outputs.suites }}
+    steps:
+      - name: list@reports
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: bash scripts/ci/list-reports.sh
+
   report:
+    needs: reports
+    if: needs.reports.outputs.suites != '[]'
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        suite:
-          - api
-          - cluster
-          - web
-          - k8s
+        suite: ${{ fromJSON(needs.reports.outputs.suites) }}
 
     steps:
       - name: download@artifact
