@@ -7,6 +7,14 @@ on:
       ref:
         required: true
         type: string
+      docs:
+        description: Generate or restore CLI and OpenAPI documentation
+        type: boolean
+        default: true
+      package:
+        description: Bundle and upload distributable binaries
+        type: boolean
+        default: true
       gh-runner:
         required: false
         type: string
@@ -26,67 +34,108 @@ on:
 
 env:
   ARTIFACT_ID: ${{ inputs.ref }}-${{ inputs.goos }}-${{ inputs.goarch }}
-  ARTIFACT_BASENAME: ghcr.io/link-society/flowg/ci-artifacts
+  DOC_FILES: |
+    website/docs/technical/cli/**/*.md
+    website/src/openapi.json
 
 jobs:
   build:
+    if: inputs.docs || inputs.package
     runs-on: ${{ inputs.gh-runner }}
+    permissions:
+      contents: read
 
     steps:
       - name: checkout@scm
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
 
-      - name: cache@build
-        id: cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: key@docs
+        id: key
+        if: inputs.docs
+        shell: bash
+        env:
+          TARGET: ${{ inputs.rust-target }}
+        run: |
+          # Hash tracked paths, modes and blob IDs, including generators,
+          # native code, toolchain definitions, lockfiles and VERSION.txt.
+          digest=$(git ls-files --stage -z -- . \
+            ':(top,exclude)website/**' ':(top,exclude)docs/slides/**' | \
+            shasum -a 256 | cut -d' ' -f1)
+          echo "docs=flowg-docs-v1-$RUNNER_OS-$RUNNER_ARCH-$TARGET-$digest" >> "$GITHUB_OUTPUT"
+
+      - name: restore@docs
+        if: inputs.docs
+        id: docs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: binaries-${{ env.ARTIFACT_ID }}
-          path: |
-            bin
-            lib
-            share
-            website/docs/technical/cli
-            website/src/openapi.json
+          path: ${{ env.DOC_FILES }}
+          key: ${{ steps.key.outputs.docs }}
 
       - name: setup@buildchain
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: inputs.package || steps.docs.outputs.cache-hit != 'true'
         uses: ./.github/actions/setup-buildchain
         with:
-          ghtoken: ${{ secrets.GITHUB_TOKEN }}
           rstarget: ${{ inputs.rust-target }}
+          npm-lockfiles: web/app/package-lock.json
 
+      # Preserve the native build check and all generator prerequisites on a miss.
       - name: build@binary
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: task build:all doc:gen:cli doc:gen:openapi
+        if: inputs.package || steps.docs.outputs.cache-hit != 'true'
+        run: task build:all
         env:
           GOOS: ${{ inputs.goos }}
           GOARCH: ${{ inputs.goarch }}
           NODE_ENV: "production"
           MACOSX_DEPLOYMENT_TARGET: "26.0"
 
-      - name: bundle-fdb-lib@binary
-        if: steps.cache.outputs.cache-hit != 'true'
+      - name: generate@docs
+        if: inputs.docs && steps.docs.outputs.cache-hit != 'true'
         shell: bash
         run: |
+          task doc:gen:cli doc:gen:openapi
+          test -s website/src/openapi.json
+          for cmd in flowg-client flowg-health flowg-server; do
+            test -s "website/docs/technical/cli/$cmd/$cmd.md"
+          done
+
+      - name: save@docs
+        if: >-
+          inputs.docs && steps.docs.outputs.cache-hit != 'true' &&
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          inputs.ref == github.sha
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.DOC_FILES }}
+          key: ${{ steps.key.outputs.docs }}
+
+      - name: bundle-fdb-lib@binary
+        if: inputs.package
+        shell: bash
+        env:
+          GOOS: ${{ inputs.goos }}
+          GOARCH: ${{ inputs.goarch }}
+        run: |
           mkdir -p lib share/licenses/foundationdb
-          if [ "${{ inputs.goos }}" = "darwin" ]; then
-            cp "third-party/foundationdb/7.3.77/lib/${{ inputs.goos }}/${{ inputs.goarch }}/libfdb_c.dylib" lib/libfdb_c.dylib
+          fdb=third-party/foundationdb/7.3.77
+          if [ "$GOOS" = "darwin" ]; then
+            cp "$fdb/lib/$GOOS/$GOARCH/libfdb_c.dylib" lib/libfdb_c.dylib
           else
-            cp "third-party/foundationdb/7.3.77/lib/${{ inputs.goos }}/${{ inputs.goarch }}/libfdb_c.so" lib/libfdb_c.so
+            cp "$fdb/lib/$GOOS/$GOARCH/libfdb_c.so" lib/libfdb_c.so
           fi
-          cp third-party/foundationdb/7.3.77/share/licenses/LICENSE \
-             third-party/foundationdb/7.3.77/share/licenses/ACKNOWLEDGEMENTS \
+          cp "$fdb/share/licenses/LICENSE" "$fdb/share/licenses/ACKNOWLEDGEMENTS" \
              share/licenses/foundationdb/
 
       - name: compress@binary
-        if: inputs.goos != 'darwin' && steps.cache.outputs.cache-hit != 'true'
+        if: inputs.package && inputs.goos != 'darwin'
         uses: crazy-max/ghaction-upx@835d1b5f38e9e1d41855ba83b41b81f380a53642
         with:
           files: bin/*
 
       - name: upload-binaries@artifact
+        if: inputs.package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: binaries-${{ env.ARTIFACT_ID }}
@@ -98,15 +147,19 @@ jobs:
           retention-days: 1
 
       - name: upload-doc-cli@artifact
+        if: inputs.docs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: doc-cli-${{ env.ARTIFACT_ID }}
           path: website/docs/technical/cli
+          if-no-files-found: error
           retention-days: 1
 
       - name: upload-doc-openapi@artifact
+        if: inputs.docs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: doc-openapi-${{ env.ARTIFACT_ID }}
           path: website/src/openapi.json
+          if-no-files-found: error
           retention-days: 1
