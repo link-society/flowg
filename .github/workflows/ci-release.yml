@@ -27,6 +27,8 @@ jobs:
     uses: ./.github/workflows/build-binary.yml
     with:
       ref: ${{ github.event.release.tag_name }}
+      docs: false
+      package: true
       gh-runner: ${{ matrix.gh-runner }}
       rust-target: ${{ matrix.rust-target }}
       goos: ${{ matrix.goos }}
