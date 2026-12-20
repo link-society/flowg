@@ -10,17 +10,19 @@ on:
 
 env:
   ARTIFACT_ID: ${{ inputs.ref }}
-  ARTIFACT_BASENAME: ghcr.io/link-society/flowg/ci-artifacts
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: checkout@scm
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
 
       - name: cache@build
         id: cache
@@ -33,7 +35,14 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         uses: ./.github/actions/setup-buildchain
         with:
-          ghtoken: ${{ secrets.GITHUB_TOKEN }}
+          gettext: 'false'
+          go: 'false'
+          node: 'true'
+          rust: 'false'
+          task: 'true'
+          npm-lockfiles: |
+            website/package-lock.json
+            docs/slides/package-lock.json
 
       - name: download-doc-cli@artifact
         if: steps.cache.outputs.cache-hit != 'true'
