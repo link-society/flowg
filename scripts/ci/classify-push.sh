@@ -22,12 +22,11 @@ is_site_only() {
   fi
 
   # A shallow checkout can lack the base of a multi-commit push.
-  if ! git cat-file -e "$before^{commit}" 2>/dev/null
+  if
+    ! git cat-file -e "$before^{commit}" 2>/dev/null &&
+    ! git fetch --no-tags --depth=1 origin "$before"
   then
-    if ! git fetch --no-tags --depth=1 origin "$before"
-    then
-      return 1
-    fi
+    return 1
   fi
 
   # Count both sides of moves across the site boundary.
