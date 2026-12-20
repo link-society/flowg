@@ -1,19 +1,86 @@
 ---
 name: Setup FlowG test suite
-description: Installs PDM, Hurl and project dependencies
+description: Set up Python tests, Hurl and the FlowG Docker image
 inputs:
   ref:
-    description: Git reference (commit, branch or tag)
-    required: true
+    description: Git reference identifying the Docker image artifact, required when image is enabled
+    required: false
+  pdm:
+    description: Set up Python and PDM
+    default: 'true'
+  test-deps:
+    description: Install test dependencies when PDM is enabled
+    default: 'true'
+  hurl:
+    description: Restore or build Hurl for HTTP tests
+    default: 'true'
+  hurl-version:
+    description: Exact Hurl version to install
+    default: '8.1.0'
+  rust:
+    description: Install Rust when Hurl needs to be built
+    default: 'true'
+  sys-deps:
+    description: Install system packages when Hurl needs to be built
+    default: 'true'
+  image:
+    description: Download and load the FlowG Docker image
+    default: 'true'
+
 runs:
   using: composite
   steps:
+    - name: validate@image
+      if: inputs.image == 'true' && inputs.ref == ''
+      shell: bash
+      run: |
+        echo "::error::setup-testsuite requires ref when image is enabled"
+        exit 1
+
     - name: setup@pdm
+      if: inputs.pdm == 'true'
       uses: pdm-project/setup-pdm@94a823180e06fcde4ad29308721954a521c96ed0
       with:
         python-version: "3.13"
 
+    # Hurl links to the runner's libxml2. ubuntu-latest can change ABI.
+    - name: platform@hurl
+      id: platform
+      if: inputs.hurl == 'true'
+      shell: bash
+      run: |
+        source /etc/os-release
+        echo "release=${ID}-${VERSION_ID}" >> "$GITHUB_OUTPUT"
+
+    - name: cache@hurl
+      id: cache
+      if: inputs.hurl == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: flowg-hurl-v1-${{ steps.platform.outputs.release }}-${{ runner.arch }}-${{ inputs.hurl-version }}
+        path: ${{ runner.temp }}/flowg-hurl/bin/hurl
+
+    - name: check@hurl
+      id: hurl
+      if: inputs.hurl == 'true'
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        HURL_VERSION: ${{ inputs.hurl-version }}
+      run: |
+        bin="$RUNNER_TEMP/flowg-hurl/bin"
+        echo "$bin" >> "$GITHUB_PATH"
+        if [[ "$CACHE_HIT" == true ]] && output=$("$bin/hurl" --version); then
+          read -r name version _ <<< "$output"
+          if [[ "$name" == hurl && "$version" == "$HURL_VERSION" ]]; then
+            echo "$output"
+            exit 0
+          fi
+        fi
+        echo "build=true" >> "$GITHUB_OUTPUT"
+
     - name: setup@rust
+      if: steps.hurl.outputs.build == 'true' && inputs.rust == 'true'
       uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
       with:
         toolchain: stable
@@ -21,30 +88,35 @@ runs:
         rustflags: ""
 
     - name: setup@sys-deps
+      if: steps.hurl.outputs.build == 'true' && inputs.sys-deps == 'true'
       shell: bash
       run: |
         sudo -n apt-get update
         sudo -n apt-get install -y build-essential pkg-config libssl-dev libcurl4-openssl-dev libxml2-dev libclang-dev
 
     - name: setup@hurl
+      if: steps.hurl.outputs.build == 'true'
       shell: bash
       working-directory: ${{ runner.temp }}
       env:
-        HURL_VERSION: "8.1.0"
+        HURL_VERSION: ${{ inputs.hurl-version }}
       run: |
-        cargo install --locked --version "$HURL_VERSION" hurl
-        hurl --version
+        cargo install --locked --force --root "$RUNNER_TEMP/flowg-hurl" --version "=$HURL_VERSION" hurl
+        "$RUNNER_TEMP/flowg-hurl/bin/hurl" --version
 
     - name: setup@env
+      if: inputs.pdm == 'true' && inputs.test-deps == 'true'
       shell: bash
       working-directory: ./tests
       run: pdm install
 
     - name: download@image
+      if: inputs.image == 'true'
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
       with:
         name: docker-image-${{ inputs.ref }}-linux-amd64
 
     - name: load@image
+      if: inputs.image == 'true'
       shell: bash
       run: docker load -i image.tar
