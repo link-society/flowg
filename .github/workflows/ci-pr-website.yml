@@ -12,12 +12,22 @@ on:
       - main
     paths:
       - 'website/**'
+      - 'docs/slides/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build-binary:
     uses: ./.github/workflows/build-binary.yml
     with:
       ref: ${{ github.event.pull_request.head.sha }}
+      docs: true
+      package: false
 
   build-website:
     uses: ./.github/workflows/build-website.yml
