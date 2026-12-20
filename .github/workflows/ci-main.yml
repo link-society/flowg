@@ -7,7 +7,27 @@ on:
       - main
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      site-only: ${{ steps.diff.outputs.site-only }}
+    steps:
+      - name: checkout@scm
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+
+      - name: classify@push
+        id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: bash scripts/ci/classify-push.sh
+
   build-docker:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.site-only != 'true' }}
     uses: ./.github/workflows/build-docker.yml
     with:
       ref: ${{ github.sha }}
@@ -22,6 +42,8 @@ jobs:
     uses: ./.github/workflows/build-binary.yml
     with:
       ref: ${{ github.sha }}
+      docs: true
+      package: false
 
   build-website:
     uses: ./.github/workflows/build-website.yml
