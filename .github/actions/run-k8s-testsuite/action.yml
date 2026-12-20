@@ -12,24 +12,42 @@ inputs:
   checkname:
     description: Name of the check
     required: true
+  singlenode:
+    description: Lint and install the single-node chart
+    default: 'true'
+  multinode:
+    description: Lint and install the multinode chart
+    default: 'true'
+  observability:
+    description: Lint and install the observability chart
+    default: 'true'
 
 runs:
   using: composite
   steps:
     - name: load@k8s
       shell: bash
-      run: kind load docker-image ${DOCKER_IMAGE} --name flowg
+      run: kind load docker-image "$DOCKER_IMAGE" --name flowg
       env:
         DOCKER_IMAGE: ghcr.io/link-society/flowg/ci-artifacts/docker:${{ inputs.ref }}-linux-amd64
 
-    - name: lint@helm
+    - name: lint-singlenode@helm
+      if: inputs.singlenode == 'true'
       shell: bash
-      run: |
-        ct lint --chart-dirs ./k8s/charts --charts ./k8s/charts/flowg-singlenode --validate-maintainers=false
-        ct lint --chart-dirs ./k8s/charts --charts ./k8s/charts/flowg-multinode --validate-maintainers=false
-        ct lint --chart-dirs ./k8s/charts --charts ./k8s/charts/flowg-observability --validate-maintainers=false
+      run: ct lint --chart-dirs ./k8s/charts --charts ./k8s/charts/flowg-singlenode --validate-maintainers=false
+
+    - name: lint-multinode@helm
+      if: inputs.multinode == 'true'
+      shell: bash
+      run: ct lint --chart-dirs ./k8s/charts --charts ./k8s/charts/flowg-multinode --validate-maintainers=false
+
+    - name: lint-observability@helm
+      if: inputs.observability == 'true'
+      shell: bash
+      run: ct lint --chart-dirs ./k8s/charts --charts ./k8s/charts/flowg-observability --validate-maintainers=false
 
     - name: test-singlenode@helm
+      if: inputs.singlenode == 'true'
       shell: bash
       run: |
         set -ex
@@ -44,6 +62,7 @@ runs:
         DOCKER_IMAGE_TAG: ${{ inputs.ref }}-linux-amd64
 
     - name: test-multinode@helm
+      if: inputs.multinode == 'true'
       shell: bash
       run: |
         set -ex
@@ -59,6 +78,7 @@ runs:
         DOCKER_IMAGE_TAG: ${{ inputs.ref }}-linux-amd64
 
     - name: test-observability@helm
+      if: inputs.observability == 'true'
       shell: bash
       run: |
         set -ex
